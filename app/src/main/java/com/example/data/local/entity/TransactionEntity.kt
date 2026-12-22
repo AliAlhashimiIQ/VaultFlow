@@ -6,6 +6,7 @@ import androidx.room.PrimaryKey
 enum class TransactionType {
     EXPENSE,
     INCOME,
+    /** Money moved into a goal. A negative amount is money taken back out. */
     SAVINGS_DEPOSIT
 }
 
@@ -22,5 +23,10 @@ data class TransactionEntity(
     val note: String = "",
     val savingsGoalId: Long? = null,
     val savingsGoalTitle: String? = null,
-    val timestamp: Long = System.currentTimeMillis()
+    val timestamp: Long = System.currentTimeMillis(),
+    /** Set when a bill schedule logged this entry. */
+    val recurringId: Long? = null,
+    /** What was typed, when it was typed in the second currency. [amount] is always the main currency. */
+    val originalAmount: Double? = null,
+    val originalCurrency: String? = null
 )

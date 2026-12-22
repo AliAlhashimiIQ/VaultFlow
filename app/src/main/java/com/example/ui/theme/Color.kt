@@ -1,135 +1,98 @@
 package com.example.ui.theme
 
+import androidx.annotation.StringRes
+import androidx.compose.runtime.Immutable
 import androidx.compose.ui.graphics.Color
+import com.example.R
 
-// ==========================================
-// Modern Sleek Palette (Light & Dark Support)
-// ==========================================
+/**
+ * Glazed brick. The palette comes from the Ishtar Gate: lapis glaze, turquoise, ochre and bare clay.
+ *
+ * Ochre is always the action. Turquoise is always money in. Clay is always over the limit.
+ * Those three never change with the glaze, so their meaning does not either.
+ */
+@Immutable
+data class VaultColors(
+    val isDark: Boolean,
+    val ground: Color,
+    val surface: Color,
+    val raised: Color,
+    val line: Color,
+    val ink: Color,
+    val muted: Color,
+    /** The large coloured area behind the one number that matters. */
+    val field: Color,
+    val onField: Color,
+    val onFieldMuted: Color,
+    val brickInside: Color,
+    val brickOver: Color,
+    val brickToday: Color,
+    val brickAhead: Color,
+    /** Links, selection and chart lines on [ground]. */
+    val accent: Color,
+    val action: Color,
+    val onAction: Color,
+    val moneyIn: Color,
+    val over: Color
+)
 
-// ==========================================
-// Precision Calibrated Palette (Light & Dark)
-// ==========================================
+enum class Glaze(
+    @StringRes val label: Int,
+    val field: Color,
+    private val inside: Color,
+    private val darkGround: Color,
+    private val darkField: Color,
+    private val darkAccent: Color
+) {
+    LAPIS(R.string.glaze_lapis, Color(0xFF1F4390), Color(0xFF6CC7C1), Color(0xFF0D1B3A), Color(0xFF25499E), Color(0xFFA9C2F5)),
+    TURQUOISE(R.string.glaze_turquoise, Color(0xFF0F6361), Color(0xFF9ADFD7), Color(0xFF07232A), Color(0xFF14706D), Color(0xFF8FD8D0)),
+    POMEGRANATE(R.string.glaze_pomegranate, Color(0xFF7C1F3B), Color(0xFFF0B6C1), Color(0xFF260C18), Color(0xFF8C2745), Color(0xFFF2AEBD)),
+    PALM(R.string.glaze_palm, Color(0xFF205A40), Color(0xFFA3D6B1), Color(0xFF0B2219), Color(0xFF28694C), Color(0xFF9AD3AC)),
+    BITUMEN(R.string.glaze_bitumen, Color(0xFF26282D), Color(0xFF6CC7C1), Color(0xFF000000), Color(0xFF212328), Color(0xFFD3D8E2));
 
-// Light Mode Surfaces (Clean Warm Titanium)
-val LightBackground = Color(0xFFF6F8FA)
-val LightSurface = Color(0xFFFFFFFF)
-val LightSurfaceVariant = Color(0xFFEDF2F7)
-val LightSurfaceElevated = Color(0xFFFFFFFF)
-val LightCardBackground = Color(0xFFFFFFFF)
-val LightCardHero = Color(0xFFEEF4FF)
-val LightCardHeroBorder = Color(0xFFC7D7FE)
-val LightNavBackground = Color(0xFFFFFFFF)
-val LightNavActivePill = Color(0xFFE8EEFF)
-val LightBorder = Color(0xFFE2E8F0)
-val LightBorderSubtle = Color(0xFFEDF2F7)
-val LightKeypadKey = Color(0xFFFFFFFF)
-val LightKeypadKeyActive = Color(0xFFE2E8F0)
+    fun colors(dark: Boolean): VaultColors {
+        val fieldColor = if (dark) darkField else field
+        val ahead = blend(fieldColor, Color.White, 0.17f)
+        return if (dark) VaultColors(
+            isDark = true,
+            ground = darkGround,
+            surface = blend(darkGround, Color.White, 0.06f),
+            raised = blend(darkGround, Color.White, 0.12f),
+            line = blend(darkGround, Color.White, 0.20f),
+            ink = Color(0xFFF1F4FA),
+            muted = blend(darkGround, Color(0xFFE6ECF8), 0.72f),
+            field = fieldColor, onField = Color.White, onFieldMuted = blend(fieldColor, Color.White, 0.80f),
+            brickInside = inside, brickOver = OVER_ON_FIELD, brickToday = OCHRE, brickAhead = ahead,
+            accent = darkAccent, action = OCHRE, onAction = INK,
+            moneyIn = Color(0xFF6CC7C1), over = Color(0xFFF2976F)
+        ) else VaultColors(
+            isDark = false,
+            ground = Color(0xFFECEFF4), surface = Color(0xFFFFFFFF), raised = Color(0xFFDDE3EC), line = Color(0xFFC6CFDC),
+            ink = INK, muted = Color(0xFF515D74),
+            field = fieldColor, onField = Color.White, onFieldMuted = blend(fieldColor, Color.White, 0.80f),
+            brickInside = inside, brickOver = OVER_ON_FIELD, brickToday = OCHRE, brickAhead = ahead,
+            accent = field, action = OCHRE, onAction = INK,
+            moneyIn = Color(0xFF14706D), over = Color(0xFFA9431F)
+        )
+    }
 
-val LightTextPrimary = Color(0xFF090D1A)
-val LightTextSecondary = Color(0xFF4A5568)
-val LightTextMuted = Color(0xFF718096)
-val LightTextTertiary = Color(0xFFA0AEC0)
+    companion object {
+        /** Also understands the accent names saved by version 1. */
+        fun of(name: String): Glaze = when (name.uppercase()) {
+            "EMERALD", "TEAL" -> PALM
+            "INDIGO", "BLUE" -> LAPIS
+            "VIOLET", "ROSE" -> POMEGRANATE
+            else -> entries.firstOrNull { it.name == name.uppercase() } ?: LAPIS
+        }
+    }
+}
 
-// Dark Mode Surfaces (Obsidian OLED & Deep Slate Ramps)
-val DarkBackground = Color(0xFF070A0F)
-val DarkSurface = Color(0xFF0E1420)
-val DarkSurfaceVariant = Color(0xFF151D2D)
-val DarkSurfaceElevated = Color(0xFF1C263B)
-val DarkCardBackground = Color(0xFF101726)
-val DarkCardHero = Color(0xFF162138)
-val DarkCardHeroBorder = Color(0xFF2B3C62)
-val DarkNavBackground = Color(0xFF090E17)
-val DarkNavActivePill = Color(0xFF1C2A4A)
-val DarkBorder = Color(0xFF1E2B42)
-val DarkBorderSubtle = Color(0xFF141D2D)
-val DarkKeypadKey = Color(0xFF121A2B)
-val DarkKeypadKeyActive = Color(0xFF1F2C46)
+private val INK = Color(0xFF101B33)
+private val OCHRE = Color(0xFFEFAE3A)
+private val OVER_ON_FIELD = Color(0xFFE88A5F)
 
-val DarkTextPrimary = Color(0xFFF7FAFC)
-val DarkTextSecondary = Color(0xFFCBD5E1)
-val DarkTextMuted = Color(0xFF94A3B8)
-val DarkTextTertiary = Color(0xFF64748B)
-
-// Brand Primary Theme Accents (Balanced Light & Dark Ramps)
-// 1. Indigo (Electric Cobalt)
-val IndigoPrimaryLight = Color(0xFF4338CA)
-val IndigoPrimaryDark = Color(0xFF818CF8)
-val IndigoContainerLight = Color(0xFFEEF2FF)
-val IndigoContainerDark = Color(0xFF232A5C)
-val IndigoOnContainerLight = Color(0xFF312E81)
-val IndigoOnContainerDark = Color(0xFFE0E7FF)
-
-// 2. Azure Blue (Deep Cerulean)
-val BluePrimaryLight = Color(0xFF1D4ED8)
-val BluePrimaryDark = Color(0xFF60A5FA)
-val BlueContainerLight = Color(0xFFEFF6FF)
-val BlueContainerDark = Color(0xFF172D6B)
-
-// 3. Royal Violet (Luminous Amethyst)
-val VioletPrimaryLight = Color(0xFF6D28D9)
-val VioletPrimaryDark = Color(0xFFA78BFA)
-val VioletContainerLight = Color(0xFFF5F3FF)
-val VioletContainerDark = Color(0xFF38166D)
-
-// 4. Emerald Mint (Financial Teal Jade)
-val EmeraldPrimaryLight = Color(0xFF0F766E)
-val EmeraldPrimaryDark = Color(0xFF2DD4BF)
-val EmeraldContainerLight = Color(0xFFF0FDFA)
-val EmeraldContainerDark = Color(0xFF0E3D3A)
-
-// 5. Sunset Rose (Vibrant Crimson Rose)
-val RosePrimaryLight = Color(0xFFBE123C)
-val RosePrimaryDark = Color(0xFFFB7185)
-val RoseContainerLight = Color(0xFFFFF1F2)
-val RoseContainerDark = Color(0xFF5E0D25)
-
-// Semantic Financial Indicators (High-Contrast & Measured Ramps)
-val IncomeGreen = Color(0xFF059669)
-val IncomeGreenSubtle = Color(0xFFD1FAE5)
-val IncomeGreenDarkSubtle = Color(0xFF064E3B)
-
-val ExpenseRed = Color(0xFFDC2626)
-val ExpenseRedSubtle = Color(0xFFFEE2E2)
-val ExpenseRedDarkSubtle = Color(0xFF7F1D1D)
-
-val GoalOrange = Color(0xFFD97706)
-val GoalOrangeSubtle = Color(0xFFFEF3C7)
-val GoalOrangeDarkSubtle = Color(0xFF78350F)
-
-val VaultViolet = Color(0xFF7C3AED)
-val VaultVioletSubtle = Color(0xFFEDE9FE)
-val VaultVioletDarkSubtle = Color(0xFF4C1D95)
-
-// Compatibility Aliases
-val CleanBackground = LightBackground
-val CleanSurface = LightSurface
-val CleanSurfaceVariant = LightSurfaceVariant
-val CleanSurfaceElevated = LightSurfaceElevated
-val CleanCardBackground = LightCardBackground
-val CleanCardHero = LightCardHero
-val CleanCardHeroSubtle = LightCardHero
-val CleanNavBackground = LightNavBackground
-val CleanNavActivePill = LightNavActivePill
-val CleanBorder = LightBorder
-val CleanBorderSubtle = LightBorderSubtle
-val CleanKeypadKey = LightKeypadKey
-val CleanKeypadKeyActive = LightKeypadKeyActive
-
-val ForestGreen = IndigoPrimaryLight
-val DeepGreen = IndigoOnContainerLight
-val SageGreen = IndigoContainerLight
-val LightSage = IndigoContainerLight
-val DarkForest = LightTextSecondary
-
-val CleanTextPrimary = LightTextPrimary
-val CleanTextSecondary = LightTextSecondary
-val CleanTextMuted = LightTextMuted
-val CleanTextTertiary = LightTextTertiary
-
-val TextPrimaryDark = DarkTextPrimary
-val TextSecondaryDark = DarkTextSecondary
-val TextTertiaryDark = DarkTextTertiary
-
-val TextPrimaryLight = LightTextPrimary
-val TextSecondaryLight = LightTextSecondary
-val TextTertiaryLight = LightTextTertiary
+private fun blend(base: Color, over: Color, amount: Float) = Color(
+    red = base.red + (over.red - base.red) * amount,
+    green = base.green + (over.green - base.green) * amount,
+    blue = base.blue + (over.blue - base.blue) * amount
+)

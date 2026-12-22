@@ -12,5 +12,7 @@ data class CategoryEntity(
     val colorHex: String,
     val isIncome: Boolean = false,
     val isDefault: Boolean = false,
-    val sortOrder: Int = 0
+    val sortOrder: Int = 0,
+    /** Zero means no limit. */
+    val monthlyLimit: Double = 0.0
 )

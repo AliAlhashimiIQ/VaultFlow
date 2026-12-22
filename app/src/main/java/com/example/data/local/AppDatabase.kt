@@ -7,25 +7,28 @@ import androidx.room.RoomDatabase
 import androidx.room.migration.Migration
 import androidx.sqlite.db.SupportSQLiteDatabase
 import com.example.data.local.dao.CategoryDao
+import com.example.data.local.dao.DebtDao
+import com.example.data.local.dao.RecurringDao
 import com.example.data.local.dao.SavingsGoalDao
 import com.example.data.local.dao.SettingsDao
 import com.example.data.local.dao.TransactionDao
 import com.example.data.local.entity.CategoryEntity
+import com.example.data.local.entity.DebtEntity
+import com.example.data.local.entity.RecurringEntity
 import com.example.data.local.entity.SavingsGoalEntity
 import com.example.data.local.entity.TransactionEntity
 import com.example.data.local.entity.UserSettingsEntity
-import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.launch
 
 @Database(
     entities = [
         TransactionEntity::class,
         CategoryEntity::class,
         SavingsGoalEntity::class,
-        UserSettingsEntity::class
+        UserSettingsEntity::class,
+        RecurringEntity::class,
+        DebtEntity::class
     ],
-    version = 2,
+    version = 3,
     exportSchema = true
 )
 abstract class AppDatabase : RoomDatabase() {
@@ -33,6 +36,8 @@ abstract class AppDatabase : RoomDatabase() {
     abstract fun categoryDao(): CategoryDao
     abstract fun savingsGoalDao(): SavingsGoalDao
     abstract fun settingsDao(): SettingsDao
+    abstract fun recurringDao(): RecurringDao
+    abstract fun debtDao(): DebtDao
 
     companion object {
         @Volatile
@@ -45,8 +50,7 @@ abstract class AppDatabase : RoomDatabase() {
                     AppDatabase::class.java,
                     "finance_tracker_db"
                 )
-                    .addMigrations(MIGRATION_1_2)
-                    .addCallback(DatabaseCallback())
+                    .addMigrations(MIGRATION_1_2, MIGRATION_2_3)
                     .build()
                 INSTANCE = instance
                 instance
@@ -95,63 +99,35 @@ abstract class AppDatabase : RoomDatabase() {
             }
         }
 
-        private class DatabaseCallback : RoomDatabase.Callback() {
-            override fun onCreate(db: SupportSQLiteDatabase) {
-                super.onCreate(db)
-                // Insert initial default values in background thread
-                INSTANCE?.let { database ->
-                    CoroutineScope(Dispatchers.IO).launch {
-                        populateDefaultData(database)
-                    }
+        // v2 to v3: bills, debts, category limits, second currency, payday and Pro.
+        val MIGRATION_2_3 = object : Migration(2, 3) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL("ALTER TABLE transactions ADD COLUMN recurringId INTEGER DEFAULT NULL")
+                db.execSQL("ALTER TABLE transactions ADD COLUMN originalAmount REAL DEFAULT NULL")
+                db.execSQL("ALTER TABLE transactions ADD COLUMN originalCurrency TEXT DEFAULT NULL")
+                db.execSQL("ALTER TABLE categories ADD COLUMN monthlyLimit REAL NOT NULL DEFAULT 0")
+                db.execSQL("ALTER TABLE user_settings ADD COLUMN cycleStartDay INTEGER NOT NULL DEFAULT 1")
+                db.execSQL("ALTER TABLE user_settings ADD COLUMN secondCurrency TEXT NOT NULL DEFAULT ''")
+                db.execSQL("ALTER TABLE user_settings ADD COLUMN secondRate REAL NOT NULL DEFAULT 0")
+                db.execSQL("ALTER TABLE user_settings ADD COLUMN trialStartDay INTEGER NOT NULL DEFAULT 0")
+                db.execSQL("ALTER TABLE user_settings ADD COLUMN licenseCode TEXT NOT NULL DEFAULT ''")
+                db.execSQL(
+                    "CREATE TABLE IF NOT EXISTS `recurring` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, " +
+                        "`title` TEXT NOT NULL, `amount` REAL NOT NULL, `isIncome` INTEGER NOT NULL, " +
+                        "`categoryId` INTEGER NOT NULL, `frequency` TEXT NOT NULL, `nextDueDay` INTEGER NOT NULL, " +
+                        "`anchorDay` INTEGER NOT NULL, `isActive` INTEGER NOT NULL, `createdAt` INTEGER NOT NULL)"
+                )
+                db.execSQL(
+                    "CREATE TABLE IF NOT EXISTS `debts` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, " +
+                        "`person` TEXT NOT NULL, `amount` REAL NOT NULL, `paid` REAL NOT NULL, " +
+                        "`owedToMe` INTEGER NOT NULL, `note` TEXT NOT NULL, `dueDay` INTEGER, " +
+                        "`createdAt` INTEGER NOT NULL, `settledAt` INTEGER)"
+                )
+                // The new palette. Only categories still wearing their old default colour are repainted.
+                DefaultCategories.recolor.forEach { (old, new) ->
+                    db.execSQL("UPDATE categories SET colorHex = ? WHERE isDefault = 1 AND colorHex = ?", arrayOf(new, old))
                 }
             }
-        }
-
-        suspend fun populateDefaultData(database: AppDatabase) {
-            val settingsDao = database.settingsDao()
-            val categoryDao = database.categoryDao()
-            val savingsGoalDao = database.savingsGoalDao()
-            val transactionDao = database.transactionDao()
-
-            // Default User Settings (IQD Iraqi Dinar default matching user screenshot, configurable anytime)
-            settingsDao.saveUserSettings(
-                UserSettingsEntity(
-                    id = 1,
-                    currencyCode = "IQD",
-                    currencySymbol = "IQD",
-                    monthlyBudget = 150000.0,
-                    isSetupCompleted = true,
-                    themeMode = "SYSTEM",
-                    accentTheme = "EMERALD"
-                )
-            )
-
-            // Default Categories
-            val defaultCategories = listOf(
-                CategoryEntity(name = "Subscription", iconName = "subscriptions", colorHex = "#FACC15", isIncome = false, isDefault = true, sortOrder = 1),
-                CategoryEntity(name = "Other", iconName = "category", colorHex = "#F43F5E", isIncome = false, isDefault = true, sortOrder = 2),
-                CategoryEntity(name = "Personal", iconName = "person", colorHex = "#38BDF8", isIncome = false, isDefault = true, sortOrder = 3),
-                CategoryEntity(name = "Market", iconName = "shopping_cart", colorHex = "#EC4899", isIncome = false, isDefault = true, sortOrder = 4),
-                CategoryEntity(name = "Food", iconName = "fastfood", colorHex = "#FB923C", isIncome = false, isDefault = true, sortOrder = 5),
-                CategoryEntity(name = "Transport", iconName = "directions_car", colorHex = "#2DD4BF", isIncome = false, isDefault = true, sortOrder = 6),
-                CategoryEntity(name = "Bills", iconName = "receipt_long", colorHex = "#A855F7", isIncome = false, isDefault = true, sortOrder = 7),
-                CategoryEntity(name = "Entertainment", iconName = "movie", colorHex = "#F472B6", isIncome = false, isDefault = true, sortOrder = 8),
-                CategoryEntity(name = "Health", iconName = "medical_services", colorHex = "#EF4444", isIncome = false, isDefault = true, sortOrder = 9),
-                CategoryEntity(name = "Shopping", iconName = "shopping_bag", colorHex = "#60A5FA", isIncome = false, isDefault = true, sortOrder = 10),
-                CategoryEntity(name = "Home", iconName = "home", colorHex = "#34D399", isIncome = false, isDefault = true, sortOrder = 11),
-                CategoryEntity(name = "Education", iconName = "school", colorHex = "#818CF8", isIncome = false, isDefault = true, sortOrder = 12),
-
-                // Income Categories
-                CategoryEntity(name = "Salary", iconName = "payments", colorHex = "#10B981", isIncome = true, isDefault = true, sortOrder = 1),
-                CategoryEntity(name = "Freelance", iconName = "laptop", colorHex = "#06B6D4", isIncome = true, isDefault = true, sortOrder = 2),
-                CategoryEntity(name = "Investments", iconName = "trending_up", colorHex = "#3B82F6", isIncome = true, isDefault = true, sortOrder = 3),
-                CategoryEntity(name = "Bonus / Gift", iconName = "redeem", colorHex = "#F59E0B", isIncome = true, isDefault = true, sortOrder = 4),
-                CategoryEntity(name = "Other Income", iconName = "account_balance_wallet", colorHex = "#8B5CF6", isIncome = true, isDefault = true, sortOrder = 5)
-            )
-            categoryDao.insertAllCategories(defaultCategories)
-
-            // Fresh install starts with 0 mock transactions and 0 mock savings goals
-            // Users start with a clean ledger and clean savings vaults
         }
     }
 }

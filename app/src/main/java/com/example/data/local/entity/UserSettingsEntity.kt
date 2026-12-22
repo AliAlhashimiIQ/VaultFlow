@@ -10,7 +10,16 @@ data class UserSettingsEntity(
     val currencyCode: String = "IQD",
     val currencySymbol: String = "IQD",
     val monthlyBudget: Double = 0.0,
-    val isSetupCompleted: Boolean = true,
-    val themeMode: String = "SYSTEM", // "SYSTEM", "LIGHT", "DARK"
-    val accentTheme: String = "EMERALD" // "EMERALD", "INDIGO", "BLUE", "VIOLET", "ROSE"
+    val isSetupCompleted: Boolean = false,
+    val themeMode: String = "SYSTEM", // SYSTEM, LIGHT, DARK
+    val accentTheme: String = "LAPIS", // see Glaze
+    /** Day of month the budget restarts, usually payday. */
+    val cycleStartDay: Int = 1,
+    /** Empty when unused. */
+    val secondCurrency: String = "",
+    /** How much of the main currency one unit of the second currency buys. */
+    val secondRate: Double = 0.0,
+    /** Epoch day the Pro trial started, zero before setup is finished. */
+    val trialStartDay: Long = 0,
+    val licenseCode: String = ""
 )

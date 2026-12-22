@@ -1,6 +1,6 @@
 {
   "name": "VaultFlow",
-  "description": "Smart personal finance tracker, income & expense analytics, savings vaults, and budget manager.",
+  "description": "Budget and expense tracker for Android that shows what you can still spend today.",
   "requestFramePermissions": [],
-  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+  "majorCapabilities": []
 }

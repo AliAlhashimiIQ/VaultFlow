@@ -22,3 +22,9 @@ skills-lock.json
 *.log
 hs_err_pid*.log
 replay_pid*.log
+
+# Signing material
+*.pem
+*.jks
+*.keystore
+vaultflow-code-maker.html
